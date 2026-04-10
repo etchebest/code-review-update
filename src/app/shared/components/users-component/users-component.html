@@ -1,1 +1,20 @@
-<p>users-component works!</p>
+<div class="c-header">
+  <input
+    #userSearch
+    type="text"
+    class="c-header__search-input"
+    placeholder="Busque por usuario..."
+    (input)="searchTerm.set(userSearch.value)" />
+</div>
+
+<div class="c-content">
+  <div class="c-content__list">
+    @if (loading()) {
+      <p>Loading...</p>
+    } @else {
+      @for (user of usersFiltered(); track user.id) {
+        <app-user-card [user]="user"></app-user-card>
+      }
+    }
+  </div>
+</div>

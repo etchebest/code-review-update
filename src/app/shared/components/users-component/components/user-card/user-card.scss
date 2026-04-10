@@ -1,0 +1,28 @@
+:host{
+  display: block;
+
+  .c-card{
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 16px;
+    background-color: #fff;
+
+    &__header{
+      margin-bottom: 8px;
+    }
+
+    &__title{
+      font-size: 18px;
+      margin: 0;
+    }
+
+    &__body{
+      font-size: 14px;
+      color: #666;
+    }
+
+    &__email{
+      margin: 0;
+    }
+  }
+}
