@@ -1,14 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  DestroyRef,
   effect,
   inject,
-  OnInit,
   signal,
 } from '@angular/core';
 import { UserCard } from './components/user-card/user-card';
 import { UsersService } from '../../../core/service/users-service';
 import { IUserResponse } from '../../../core/interfaces/user.interface';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-users-component',
@@ -19,67 +21,51 @@ import { IUserResponse } from '../../../core/interfaces/user.interface';
 })
 export class UsersComponent {
   private usersService = inject(UsersService);
+  private destroyRef = inject(DestroyRef);
 
   public loading = signal(false);
   public users = signal<IUserResponse[]>([]);
-  public usersFiltered = signal<IUserResponse[]>(this.users());
   public searchTerm = signal('');
   debouncedTerm = signal('');
 
-  private debounceTimer: any;
+  private debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-  filterEfect = effect(() => {
+  public usersFiltered = computed(() => {
     const term = this.debouncedTerm().toLowerCase();
 
-    if (!term) {
-      this.usersFiltered.set(this.users());
-      return;
-    }
+    if (!term) return this.users();
 
-    const filtered = this.users().filter((user) => {
-      return user.name.toLowerCase().includes(term) || user.email.toLowerCase().includes(term);
-    });
+    return this.users().filter(
+      (user) => user.name.toLowerCase().includes(term) || user.email.toLowerCase().includes(term),
+    );
+  });
 
-    this.usersFiltered.set(filtered);
+  private debounceEffect = effect(() => {
+    const term = this.searchTerm();
+    clearTimeout(this.debounceTimer!);
+
+    this.debounceTimer = setTimeout(() => {
+      this.debouncedTerm.set(term);
+    }, 300);
   });
 
   constructor() {
     this.fetchUsers();
-
-    effect(() => {
-      const term = this.searchTerm();
-      clearTimeout(this.debounceTimer);
-
-      this.debounceTimer = setTimeout(() => {
-        this.debouncedTerm.set(term);
-        // this.userFiltered(term);
-      }, 300);
-    });
   }
-
 
   private fetchUsers(): void {
     this.loading.set(true);
-    this.usersService.getUsers().subscribe({
-      next: (response) => {
-        this.users.set(response);
-        this.usersFiltered.set(this.users());
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-      },
-    });
+    this.usersService
+      .getUsers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.users.set(response);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+        },
+      });
   }
-
-  // userFiltered(filteredUsers: string): void {
-  //   this.usersFiltered.set(
-  //     this.users().filter((user) => {
-  //       return (
-  //         user.name.toLowerCase().includes(filteredUsers.toLowerCase()) ||
-  //         user.email.toLowerCase().includes(filteredUsers.toLowerCase())
-  //       );
-  //     }),
-  //   );
-  // }
 }

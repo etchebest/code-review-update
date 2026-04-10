@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "dbstart": "json-server --watch db.json"
+    "dbserver": "json-server --watch db.json"
   },
   "prettier": {
     "printWidth": 100,
